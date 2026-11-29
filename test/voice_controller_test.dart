@@ -87,10 +87,22 @@ void main() {
     await voice.toggleMicrophone();
     expect(voice.microphone, isFalse);
     expect(voice.error, contains('權限'));
+    expect(voice.microphoneTrouble, MicrophoneProblem.blocked);
     expect(voice.microphoneBusy, isFalse);
     transport.denied = false;
     await voice.toggleMicrophone();
     expect(voice.microphone, isTrue);
+    expect(voice.microphoneTrouble, isNull);
+  });
+
+  test('the browser error tells why the microphone did not open', () {
+    expect(microphoneProblem('NotAllowedError: Permission denied'),
+        MicrophoneProblem.blocked);
+    expect(microphoneProblem('NotFoundError: Requested device not found'),
+        MicrophoneProblem.missing);
+    expect(microphoneProblem('NotReadableError: Could not start audio source'),
+        MicrophoneProblem.busy);
+    expect(microphoneProblem('something else'), MicrophoneProblem.other);
   });
 
   test('a floor change while joining never mutes a not-yet-ready transport',

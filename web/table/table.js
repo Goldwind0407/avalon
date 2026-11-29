@@ -1428,7 +1428,7 @@
     const perRow = n <= 5 ? n : Math.ceil(n / 2), rows = Math.ceil(n / perRow);
     const r = built.end.getBoundingClientRect();
     const W = r.width - 20 * s, H = r.height - 20 * s;
-    const cardW = Math.min(((H - 150 * s) / rows - 20 * s) * ASPECT, (W - 60 * s) / perRow - 14 * s);
+    const cardW = Math.min(((H - 150 * s) / rows - 32 * s) * ASPECT, (W - 60 * s) / perRow - 14 * s);
     const evilWon = S.winner === '邪惡', color = evilWon ? EVIL : GOOD;
     const firstFlip = 950, step = 220;
     const wrap = el('div', 'at-final');
@@ -1455,9 +1455,18 @@
         // the name, and under it how that computer liked to play
         const name = appear(el('span'), { delay: firstFlip + step * i + 350, y: 6 * s });
         name.textContent = `${i + 1}. ${S.names[i]}${role.moved ? '（已換邊）' : ''}`;
+        // "演技型（本局：潛伏、倒鉤）" is too wide for a card: this game's
+        // plan goes on a line of its own, in gold
+        const [kind, plan] = (role.style ?? '').split('（本局：');
         const style = appear(el('span', 'style'), { delay: firstFlip + step * i + 420, y: 6 * s });
-        style.textContent = role.style ?? '';
+        style.textContent = kind;
         seat.append(cc, name, style);
+        if (plan) {
+          const line = appear(el('span', 'style plan'), { delay: firstFlip + step * i + 480, y: 6 * s });
+          line.textContent = plan.replace(/）$/, '');
+          line.title = '本局的打法';
+          seat.append(line);
+        }
         row.append(seat);
       }
       rowsEl.append(row);

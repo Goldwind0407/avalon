@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/theme.dart';
 import 'voice_controller.dart';
@@ -22,7 +23,10 @@ class VoiceControls extends StatelessWidget {
 
   Future<void> _microphone(BuildContext context) async {
     await voice.toggleMicrophone();
-    if (context.mounted && voice.error != null) {
+    if (!context.mounted || voice.error == null) return;
+    if (voice.microphoneTrouble == MicrophoneProblem.blocked) {
+      await showMicrophoneHelp(context);
+    } else {
       showToast(context, voice.error!);
     }
   }
@@ -129,3 +133,65 @@ class VoiceSpeakingMark extends StatelessWidget {
                       Icon(Icons.volume_up, size: 14, color: AvalonTheme.green))
               : const SizedBox.shrink()));
 }
+
+/// How to let the game use the microphone again. A browser asked once and
+/// was told no (or the prompt was closed) keeps that answer and no longer
+/// asks; the player changes it where this device keeps it.
+List<String> microphoneHelpSteps(
+    {required bool web, required TargetPlatform platform}) {
+  final apple =
+      platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
+  if (!web) {
+    return [
+      apple
+          ? '打開 iPhone 的「設定」→「阿瓦隆」→ 打開「麥克風」。'
+          : '打開手機的「設定」→「應用程式」→「阿瓦隆」→「權限」→ 麥克風選「允許」。',
+      '回到遊戲，再按一次麥克風。',
+    ];
+  }
+  if (apple && platform == TargetPlatform.iOS) {
+    return const [
+      'Safari：點網址列左邊的「aA」或選單圖示 →「網站設定」→「麥克風」選「允許」。',
+      '加到主畫面的阿瓦隆或用 Chrome：到 iPhone「設定」→（「App」→）「Safari」或「Chrome」→「麥克風」改成允許。',
+      '重新整理頁面（或關掉再開），回到房間再按一次麥克風。',
+    ];
+  }
+  return const [
+    '點網址列左邊的圖示（鎖頭或調整圖示）→「權限」或「網站設定」→「麥克風」選「允許」。',
+    '加到主畫面的阿瓦隆：開啟後點右上角選單（⋮）→「網站設定」或長按圖示 →「應用程式資訊」→ 權限。',
+    '還是不行的話，確認手機或電腦的系統設定裡，瀏覽器本身有麥克風權限。',
+    '重新整理頁面，回到房間再按一次麥克風。',
+  ];
+}
+
+Future<void> showMicrophoneHelp(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+          title: const Text('沒有麥克風權限'),
+          scrollable: true,
+          content: SizedBox(
+            width: 460,
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('之前拒絕過麥克風，${kIsWeb ? '瀏覽器' : '手機'}會記住，不會再問。請照下面改成允許：',
+                      style: TextStyle(color: AvalonTheme.muted, fontSize: 13)),
+                  const SizedBox(height: 10),
+                  for (final (i, step) in microphoneHelpSteps(
+                          web: kIsWeb, platform: defaultTargetPlatform)
+                      .indexed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text('${i + 1}. $step'),
+                    ),
+                  const Text('不開麥克風也能聽別人說話。',
+                      style: TextStyle(color: AvalonTheme.muted, fontSize: 12)),
+                ]),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('知道了'))
+          ],
+        ));

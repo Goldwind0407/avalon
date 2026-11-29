@@ -8,5 +8,8 @@ void openSignInPage() {}
 bool readFlag(String key) => false;
 void writeFlag(String key, bool value) {}
 
+/// Tells the web page whether the home screen is on top (web only).
+void showHome(bool home) {}
+
 /// Tells the web page what is on screen (web only).
 void showStage(String stage) {}

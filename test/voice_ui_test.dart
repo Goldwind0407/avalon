@@ -20,8 +20,11 @@ class TestAudio implements VoiceTransport {
     connections++;
   }
 
+  bool denied = false;
   @override
-  Future<void> setMicrophoneEnabled(bool enabled) async {}
+  Future<void> setMicrophoneEnabled(bool enabled) async {
+    if (enabled && denied) throw 'NotAllowedError: Permission denied';
+  }
   @override
   Future<void> close() async {
     closes++;
@@ -35,6 +38,36 @@ Future<void> advance(WidgetTester tester, int ms) async {
 }
 
 void main() {
+  testWidgets('a microphone the settings refuse explains how to allow it',
+      (tester) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final audio = TestAudio()..denied = true;
+    final voice = VoiceController(createTransport: () => audio);
+    await voice.join();
+    await tester.pumpWidget(MaterialApp(
+        theme: AvalonTheme.dark,
+        home: Scaffold(body: Center(child: VoiceControls(voice: voice)))));
+    await tester.tap(find.byIcon(Icons.mic_off));
+    await tester.pumpAndSettle();
+    expect(find.text('沒有麥克風權限'), findsOneWidget);
+    expect(find.textContaining('麥克風'), findsWidgets);
+    await tester.tap(find.text('知道了'));
+    await tester.pumpAndSettle();
+    expect(find.text('沒有麥克風權限'), findsNothing);
+    voice.dispose();
+  });
+
+  test('the steps fit the device', () {
+    String all(bool web, TargetPlatform p) =>
+        microphoneHelpSteps(web: web, platform: p).join();
+    expect(all(true, TargetPlatform.iOS), contains('Safari'));
+    expect(all(true, TargetPlatform.android), contains('網址列'));
+    expect(all(false, TargetPlatform.android), contains('應用程式'));
+    expect(all(false, TargetPlatform.iOS), contains('iPhone'));
+  });
+
   testWidgets(
       'voice stays connected from lobby to table and closes when leaving the room',
       (tester) async {

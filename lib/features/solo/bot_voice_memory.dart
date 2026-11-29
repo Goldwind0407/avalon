@@ -71,11 +71,15 @@ extension BotVoiceMemory on BotVoice {
         said = _pick([
           '${memoryWhen(e.ago)}你也說我有問題，結果我是好人。',
           '${memoryWhen(e.ago)}你也是這樣點我，後來證明你錯了。',
+          '你${memoryWhen(e.ago)}就懷疑過我，結果我是好人，這次也一樣。',
+          '${memoryWhen(e.ago)}你冤枉過我一次了，這次先看紀錄好嗎？',
         ]);
       } else if (m.latest(EpisodeKind.caughtByYou, within: 3) case final e?) {
         said = _pick([
           '${memoryWhen(e.ago)}被你說中，不代表這次也是。',
           '你${memoryWhen(e.ago)}抓到我一次，不能每次都算在我頭上。',
+          '${memoryWhen(e.ago)}是你猜對，這局可不一樣。',
+          '別因為${memoryWhen(e.ago)}的事就先認定我，這局請看這局的紀錄。',
         ]);
       }
     } else if (accusing == m.humanSeat) {
@@ -84,9 +88,16 @@ extension BotVoiceMemory on BotVoice {
         said = _pick([
           '${memoryWhen(e.ago)}我就是太相信$who。',
           '${memoryWhen(e.ago)}被$who騙過一次，這次我不會再放過。',
+          '$who，${memoryWhen(e.ago)}我信了你，結果吃了虧，這次我會看仔細。',
+          '${memoryWhen(e.ago)}我放過$who，後來才知道錯了，這局我不會再讓。',
         ]);
       } else if (m.latest(EpisodeKind.wronged, within: 3) case final e?) {
-        said = '${memoryWhen(e.ago)}我錯怪過$who，所以這次我是對過紀錄才說的。';
+        said = _pick([
+          '${memoryWhen(e.ago)}我錯怪過$who，所以這次我是對過紀錄才說的。',
+          '我知道${memoryWhen(e.ago)}冤枉過$who，這次不是憑印象，是看紀錄。',
+          '${memoryWhen(e.ago)}我看錯過$who一次，這次我是有根據才說。',
+          '$who，${memoryWhen(e.ago)}我錯怪你，所以這回我特別把紀錄對過了。',
+        ]);
       }
     }
     if (said == null) return '';

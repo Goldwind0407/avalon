@@ -43,12 +43,18 @@
     <h2 id="avalon-offline-title">離線遊玩</h2>
     <p data-core role="status">正在啟用離線功能…</p>
     <button type="button" data-retry hidden>重試啟用</button>
-    <p data-media role="status">遊玩時會儲存用到的卡圖和音效。想離線開新局，請先下載完整遊戲素材。</p>
-    <progress data-media-progress aria-label="遊戲素材下載進度" hidden></progress>
-    <button type="button" data-download-media disabled>下載遊戲素材</button>
-    <p data-voice role="status">可以先看字幕遊玩。下載語音後，離線也能聽電腦玩家發言。</p>
-    <progress data-voice-progress aria-label="電腦語音下載進度" hidden></progress>
-    <button type="button" data-download disabled>下載電腦語音</button>
+    <div class="packs">
+      <section>
+        <p data-media role="status">遊玩時會儲存用到的卡圖和音效。想離線開新局，請先下載完整遊戲素材。</p>
+        <progress data-media-progress aria-label="遊戲素材下載進度" hidden></progress>
+        <button type="button" data-download-media disabled>下載遊戲素材</button>
+      </section>
+      <section>
+        <p data-voice role="status">可以先看字幕遊玩。下載語音後，離線也能聽電腦玩家發言。</p>
+        <progress data-voice-progress aria-label="電腦語音下載進度" hidden></progress>
+        <button type="button" data-download disabled>下載電腦語音</button>
+      </section>
+    </div>
     <p>多機遊玩需要網路。iPhone 可用 Safari 的「加入主畫面」開啟網頁 App。</p>
     <form method="dialog"><button autofocus>關閉</button></form>
   `;
@@ -105,7 +111,7 @@
   service.addEventListener('message', ({ data }) => {
     if (data?.kind === 'status' && Object.hasOwn(packs, data.pack)) {
       const pack = packs[data.pack];
-      pack.download.textContent = `下載${pack.name}（約 ${Math.ceil(data.bytes / 1048576)} MiB）`;
+      pack.download.textContent = `下載${pack.name}（約 ${Math.ceil(data.bytes / 1048576)} MB）`;
       pack.download.disabled = data.ready || data.busy || !navigator.onLine;
       if (data.ready) {
         pack.progress.hidden = true;
@@ -160,7 +166,8 @@
     }
     controlled = true;
   });
-  // which release this is (tool/prepare_pwa.py), on the menu only: the
+  // which release this is (tool/prepare_pwa.py), on the home screen only
+  // (window.avalonHome, set by the game): the
   // folder uploaded starts with the same eight characters
   const release = document.createElement('div');
   release.className = 'avalon-release';
@@ -168,7 +175,7 @@
   document.body.append(release);
   setInterval(() => {
     update.hidden = !newVersion || !offTable();
-    release.hidden = !offTable();
+    release.hidden = !offTable() || window.avalonHome === false;
   }, 1000);
 
   async function register() {
@@ -201,7 +208,11 @@
   window.addEventListener('online', updateConnectivity);
   window.addEventListener('offline', updateConnectivity);
   window.openAvalonOffline = () => {
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dialog.showModal();
+      // the focused Close button sits at the bottom: start from the title
+      dialog.scrollTop = 0;
+    }
     updateConnectivity();
   };
 

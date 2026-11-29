@@ -1,3 +1,5 @@
+import 'persona_points.dart';
+
 /// How each regular says things in their own way: openers, the closing word
 /// on a team, the first-quest talk, joining in on a doubt, the Lady report,
 /// and their own wordings of the catalogue's most common rules.
@@ -23,12 +25,17 @@ class PersonaLines {
     required this.agree,
     required this.lady,
     required this.rules,
+    this.points = const {},
   });
 
   final List<String> openers, approve, oppose;
   final List<String> firstApprove, firstOppose, firstAgain;
   final List<String> join, agree, lady;
   final Map<String, List<String>> rules;
+
+  /// Own wordings of the lines that cite the record, by kind
+  /// (persona_points.dart).
+  final Map<String, List<String>> points;
 
   /// How often a persona's own wording is used where it has one.
   static const share = .65;
@@ -75,6 +82,7 @@ class PersonaLines {
         '女神看的是{who}，{then}是{side}陣營，我據實說。',
         '{who}{then}是{side}，這是我查到的。'
       ],
+      points: chenPoints,
       rules: {
         'G22': [
           '到這一步了，大家慢慢講，別急著按票。',
@@ -162,6 +170,7 @@ class PersonaLines {
         '女神結果出來了，{who}{then}是{side}。',
         '{who}{then}是{side}，我看到的就是這樣。'
       ],
+      points: yuPoints,
       rules: {
         'G22': [
           '這票超關鍵欸，大家快講一下懷疑誰。',
@@ -245,6 +254,7 @@ class PersonaLines {
         '女神我看了{who}，{then}是{side}，我照實講喔。',
         '跟大家報告，{who}{then}是{side}。'
       ],
+      points: peiPoints,
       rules: {
         'G22': [
           '這一票好重要，大家可以多講一點嗎？',
@@ -327,6 +337,7 @@ class PersonaLines {
         '我查了{who}，{then}是{side}，這是可以對的事實。',
         '女神結果：{who}{then}屬於{side}陣營。'
       ],
+      points: zhePoints,
       rules: {
         'G22': [
           '這一票決定勝負，請每個人說出懷疑的人和依據。',
@@ -413,6 +424,7 @@ class PersonaLines {
         '女神告訴我，{who}{then}是{side}。',
         '公布一下，{who}{then}是{side}陣營。'
       ],
+      points: miaPoints,
       rules: {
         'G22': ['要決勝負了，大家別藏了，說出你懷疑誰。', '這一票好緊張，隊長說服我一下吧。', '關鍵時刻，我想聽每個人的真心話。'],
         'XQT02': [
@@ -486,6 +498,7 @@ class PersonaLines {
         '{who}{then}是{side}，我直接講。',
         '女神結果：{who}{then}是{side}，不用再猜。'
       ],
+      points: kaiPoints,
       rules: {
         'G22': ['這票決定輸贏，懷疑誰就直接講。', '隊長，你為什麼選這幾個？講清楚。', '都最後了，別再客氣，把疑點全攤開。'],
         'XQT02': [
@@ -551,6 +564,7 @@ class PersonaLines {
         '我查了{who}，{then}是{side}。',
         '{who}，{then}是{side}，記一下。'
       ],
+      points: rongPoints,
       rules: {
         'G22': ['關鍵一票，說出你懷疑誰。', '隊長，說明選人理由。', '這輪很重要，每個人講依據。'],
         'XQT02': [
@@ -621,6 +635,7 @@ class PersonaLines {
         '女神說{who}{then}是{side}喔。',
         '報告一下，{who}{then}是{side}，大家參考。'
       ],
+      points: weiPoints,
       rules: {
         'G22': [
           '好啦，這票很重要，大家認真一點。',
@@ -695,6 +710,7 @@ class PersonaLines {
         '女神結果：{who}{then}是{side}。',
         '我看到了，{who}{then}是{side}。'
       ],
+      points: huPoints,
       rules: {
         'G22': ['這票超重要，大家快講懷疑誰！', '隊長，為什麼是這幾個？我要聽理由。', '要決勝負了，不能亂投，大家說清楚。'],
         'XQT02': [
