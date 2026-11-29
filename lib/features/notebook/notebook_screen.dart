@@ -378,10 +378,10 @@ class _NotebookScreenState extends State<NotebookScreen> {
                                       ? notebookGold
                                       : notebookInk)))))),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            _mark(uid, seat, SuspectedSide.good, 'Good',
+            _mark(uid, seat, SuspectedSide.good, '好人',
                 note.side == SuspectedSide.good, s),
             SizedBox(width: 7 * s),
-            _mark(uid, seat, SuspectedSide.evil, 'Evil',
+            _mark(uid, seat, SuspectedSide.evil, '壞人',
                 note.side == SuspectedSide.evil, s),
           ]),
         ]));

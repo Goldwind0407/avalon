@@ -37,8 +37,17 @@ void openSignInPage() {
   location.callMethod('assign'.toJS, 'login/'.toJS);
 }
 
+/// Tells the page around the game (web/pwa.js) whether the home screen is
+/// on top: the version is shown there only.
+void showHome(bool home) {
+  try {
+    globalContext['avalonHome'] = home.toJS;
+  } catch (_) {}
+}
+
 /// Tells the page around the game (web/pwa.js) what is on screen: a new
 /// version is only offered off the table ('menu').
+
 void showStage(String stage) {
   try {
     globalContext['avalonStage'] = stage.toJS;

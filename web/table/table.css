@@ -350,6 +350,7 @@
 .at-final .seat span { font-size: calc(11 * var(--u)); line-height: 1.2; max-width: calc(100% + 14 * var(--u));
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .at-final .seat span.style { font-size: calc(10 * var(--u)); color: var(--muted); min-height: 1.2em; }
+.at-final .seat span.style.plan { color: #d9b866; margin-top: calc(-2 * var(--u)); }
 .at-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(10 * var(--u)) calc(14 * var(--u)); }
 
 /* what is being said */

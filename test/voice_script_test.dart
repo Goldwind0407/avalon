@@ -25,6 +25,7 @@ import 'package:avalon_shadow_council/features/solo/memory/match_repository.dart
 import 'package:avalon_shadow_council/features/solo/memory/social_memory.dart';
 import 'package:avalon_shadow_council/features/solo/persona/bot_persona.dart';
 import 'package:avalon_shadow_council/features/solo/persona/persona_lines.dart';
+import 'package:avalon_shadow_council/features/solo/persona/persona_points.dart';
 import 'package:avalon_shadow_council/features/solo/solo_session.dart';
 import 'package:avalon_shadow_council/features/solo/voice_lines.dart';
 import 'balance_test.dart' show randomSetup;
@@ -119,6 +120,39 @@ void main() {
                     line, {'who': '3號', 'then': then, 'side': side}),
                 'persona',
                 persona: p.id);
+          }
+        }
+      }
+      // the record remarks, each blank with each kind of value it takes
+      const pointFills = {
+        'who': ['3號', '3號、4號'],
+        'quests': ['第2次', '第1、3次'],
+        'him': ['他', '他們'],
+        'when': ['第2次', '之前'],
+        'fresh': ['3號'],
+        'first': ['3號'],
+        'a': ['3號'],
+        'b': ['4號'],
+        'n': ['3'],
+        'holder': ['3號'],
+      };
+      for (final MapEntry(key: kind, value: templates)
+          in lines.points.entries) {
+        for (final template in templates) {
+          var filled = [<String, String>{}];
+          for (final name in pointBlanks[kind]!) {
+            final values = [
+              ...pointFills[name]!,
+              if (name == 'who' && kind == 'overlap') '我和3號',
+              if (name == 'who' && kind == 'leftOut') '我',
+            ];
+            filled = [
+              for (final f in filled)
+                for (final v in values) {...f, name: v}
+            ];
+          }
+          for (final f in filled) {
+            add(PersonaLines.fill(template, f), 'persona', persona: p.id);
           }
         }
       }

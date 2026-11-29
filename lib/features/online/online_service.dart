@@ -118,14 +118,18 @@ class OnlineService {
 
   Future<void>? _googleReady;
 
-  /// Whether this phone is signed in with a Google account.
-  Future<bool> hasGoogle() async {
+  /// Whether this phone is signed in with a Google account; null when
+  /// that cannot be told now (no network, tests). A slow start is waited
+  /// for: on the web the sign-in kept on the device is read only once the
+  /// Firebase scripts have come, and a player signed in who is shown the
+  /// sign-in button signs in again for nothing.
+  Future<bool?> hasGoogle(
+      {Duration wait = const Duration(seconds: 20)}) async {
     try {
-      // no Firebase to be had (no network at start, tests): not signed in
-      await (_starting ??= _start()).timeout(const Duration(seconds: 5));
+      await (_starting ??= _start()).timeout(wait);
     } catch (_) {
       _starting = null;
-      return false;
+      return null;
     }
     return _withGoogle(FirebaseAuth.instance.currentUser);
   }

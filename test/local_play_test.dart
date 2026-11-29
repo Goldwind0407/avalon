@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:avalon_shadow_council/core/theme.dart';
 import 'package:avalon_shadow_council/features/home/local_play_screen.dart';
 
@@ -77,5 +78,40 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('playerCount6')));
     await tester.pumpAndSettle();
     expect(find.text('邪惡角色超過本局邪惡陣營名額'), findsNothing);
+  });
+
+  testWidgets('the setup last started comes back next time', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+        MaterialApp(theme: AvalonTheme.dark, home: const LocalPlayScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('playerCount8')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('role派西維爾')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('開始遊戲'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final saved = (await SharedPreferences.getInstance())
+        .getString('setup.local.v1');
+    expect(saved, contains('"players":8'));
+    expect(saved, isNot(contains('派西維爾')));
+    // a fresh visit to the setup page
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(MaterialApp(
+        theme: AvalonTheme.dark, home: LocalPlayScreen(key: UniqueKey())));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('playerName7')), findsOneWidget);
+    expect(find.byKey(const ValueKey('playerName8')), findsNothing);
+    // the solo setup keeps its own
+    await tester.pumpWidget(MaterialApp(
+        theme: AvalonTheme.dark,
+        home: LocalPlayScreen(key: UniqueKey(), solo: true)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('playerName7')), findsNothing);
   });
 }

@@ -157,7 +157,8 @@ void main() {
     final lady = kai.rate(Trait.ladyClaimsTrue);
     expect(lady.value, .8);
     expect(lady.known, isFalse);
-    expect(playerModelLines(kai).single, startsWith('你當好人時，點名說中'));
+    // a game and a half of record: the leaning, not a number
+    expect(playerModelLines(kai).single, '你當好人時，點名說中：比一般人少（才看過 2 局，還在觀察）');
     // a bot that never played with the player knows nothing
     expect(PlayerModel.of('dawei', past), isNull);
     expect(playerModelLines(null), isEmpty);

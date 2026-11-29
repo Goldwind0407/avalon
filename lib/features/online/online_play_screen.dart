@@ -31,12 +31,18 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
     _checkAccount();
   }
 
+  /// Null while not known (Firebase could not be reached).
+  bool? _reached = true;
+
   Future<void> _checkAccount() async {
     final service = OnlineService.instance;
-    final signedIn = await service.hasGoogle();
+    if (!_checking) setState(() => _checking = true);
+    final known = await service.hasGoogle();
+    final signedIn = known ?? false;
     if (!mounted) return;
     setState(() {
       _checking = false;
+      _reached = known != null;
       _account = signedIn ? service.googleAccount : null;
       if (signedIn && _name.text.isEmpty) _name.text = service.googleName ?? '';
     });
@@ -169,6 +175,8 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
                         const Padding(
                             padding: EdgeInsets.all(40),
                             child: Center(child: CircularProgressIndicator()))
+                      else if (_reached != true)
+                        _unreachedPanel()
                       else if (_account == null)
                         _signInPanel()
                       else ...[
@@ -328,6 +336,36 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
 
   /// Online play needs a Google account: one per person, kept across
   /// phones and reinstalls, and not made by the thousand.
+  Widget _unreachedPanel() => GoldPanel(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.cloud_off_outlined,
+              color: AvalonTheme.gold, size: 34),
+          const SizedBox(height: 10),
+          const Text('暫時連不上伺服器',
+              style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: AvalonTheme.gold)),
+          const SizedBox(height: 6),
+          const Text('確認網路後再試一次。已經登入過的話不用重新登入。',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AvalonTheme.muted, fontSize: 12.5)),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: 260,
+            child: ElevatedButton.icon(
+              key: const ValueKey('onlineRetry'),
+              style: ElevatedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48)),
+              onPressed: _checkAccount,
+              icon: const Icon(Icons.refresh),
+              label: const Text('重試'),
+            ),
+          ),
+        ]),
+      );
+
   Widget _signInPanel() => GoldPanel(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [

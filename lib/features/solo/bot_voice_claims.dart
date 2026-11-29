@@ -116,8 +116,15 @@ extension BotVoiceClaims on BotVoice {
             : named != null
                 ? '我看到的兩個人裡沒有他說的那位，${_n(named)}才是莫甘娜。'
                 : '我看到的兩個人，跟他說的對不上。';
-        return say('我才是派西維爾，${_n(r)}在說謊。$rest',
-            morgana: named, replyTo: indexOf(rival));
+        return say(
+            '${_pick([
+                  '我才是派西維爾，${_n(r)}在說謊。',
+                  '${_n(r)}在說謊，他不是派西維爾，我才是。',
+                  '派西維爾是我，${_n(r)}在說謊，他跳的是假的。',
+                  '${_n(r)}在說謊，他冒充我，派西維爾是我。',
+                ])}$rest',
+            morgana: named,
+            replyTo: indexOf(rival));
       }
       // Coming out tells the Assassin that Merlin is someone else, so it
       // waits until one more failed quest would lose the game anyway, and
@@ -136,6 +143,8 @@ extension BotVoiceClaims on BotVoice {
             _pick([
               '我是派西維爾。我看到的兩個人裡，${_n(morgana)}是莫甘娜：${why(morgana)}。另一位是誰我不會說。',
               '我跳身分：我是派西維爾。${_n(morgana)}是我看到的兩人之一，${why(morgana)}，所以他是莫甘娜。另一位我不點名。',
+              '到這一步我得說了，我是派西維爾。我看到的兩個人有${_n(morgana)}，${why(morgana)}，他是莫甘娜。另一個我先不講。',
+              '派西維爾是我。${_n(morgana)}在我看到的兩個人裡，${why(morgana)}，我判斷他是莫甘娜。另一位我不會說。',
             ]),
             morgana: morgana);
       }
@@ -155,6 +164,8 @@ extension BotVoiceClaims on BotVoice {
             _pick([
               '我才是派西維爾，${_n(c.speaker)}才是莫甘娜。他搶先跳出來，就是怕我先說。',
               '${_n(c.speaker)}說反了。派西維爾是我，我看到的兩個人裡就有他，他才是莫甘娜。',
+              '派西維爾是我，不是${_n(c.speaker)}。他是我看到的兩個人之一，他才是莫甘娜。',
+              '${_n(c.speaker)}，你搶著跳身分也沒用。我才是派西維爾，你就是我看到的那個，你才是莫甘娜。',
             ]),
             morgana: c.speaker,
             replyTo: indexOf(c));
@@ -177,6 +188,7 @@ extension BotVoiceClaims on BotVoice {
                 '我直接跳了：我是派西維爾。第${q + 1}次那張失敗不是我的，${_n(t)}是我看到的兩個人之一，他就是莫甘娜。',
                 '我是派西維爾。第${q + 1}次我和${_n(t)}一起出任務，我出成功；他是我看到的兩人之一，所以他是莫甘娜。',
                 '派西維爾是我。${_n(t)}在我看到的兩個人裡，第${q + 1}次的失敗就是他出的，他是莫甘娜。',
+                '我不藏了，我是派西維爾。第${q + 1}次我跟${_n(t)}同隊，我出的是成功，他是我看到的兩人之一，就是莫甘娜。',
               ]),
               morgana: t);
         }
@@ -204,7 +216,12 @@ extension BotVoiceClaims on BotVoice {
           final t = marks.first;
           _claimGeneration = o.generation;
           return say(
-              '大家都在看我，那我直說：我是派西維爾。我看到的兩個人裡，${_n(t)}是莫甘娜，${why(t)}。另一位我不說。',
+              _pick([
+                '大家都在看我，那我直說：我是派西維爾。我看到的兩個人裡，${_n(t)}是莫甘娜，${why(t)}。另一位我不說。',
+                '既然都懷疑我，我就跳了：我是派西維爾。${_n(t)}是我看到的兩人之一，${why(t)}，他是莫甘娜。',
+                '別再看我了，我是派西維爾。我看到的兩個人裡有${_n(t)}，${why(t)}，所以他是莫甘娜。另一位我不點名。',
+                '我本來不想說，但現在只好說：我是派西維爾，${_n(t)}是莫甘娜，${why(t)}。另一個人我不講。',
+              ]),
               morgana: t);
         }
       }
@@ -223,7 +240,13 @@ extension BotVoiceClaims on BotVoice {
           random.nextDouble() < BotVoice.merlinClaimChance * acting) {
         final t = seen.first;
         _claimGeneration = o.generation;
-        return say('我是派西維爾。我看到的兩個人裡，${_n(t)}是莫甘娜：${why(t)}。另一位是誰我不會說。',
+        return say(
+            _pick([
+              '我是派西維爾。我看到的兩個人裡，${_n(t)}是莫甘娜：${why(t)}。另一位是誰我不會說。',
+              '我跳身分：我是派西維爾。${_n(t)}是我看到的兩人之一，${why(t)}，所以他是莫甘娜。另一位我不點名。',
+              '到這一步我得說了，我是派西維爾。我看到的兩個人有${_n(t)}，${why(t)}，他是莫甘娜。另一個我先不講。',
+              '派西維爾是我。${_n(t)}在我看到的兩個人裡，${why(t)}，我判斷他是莫甘娜。另一位我不會說。',
+            ]),
             morgana: t);
       }
     }
@@ -235,16 +258,27 @@ extension BotVoiceClaims on BotVoice {
       if (!_answeredClaims.add(key)) continue;
       // Merlin knows a good claimant has only mixed his two up.
       if (o.role == Role.merlin && real[c.speaker] < .5) {
-        return say('${_n(c.speaker)}，你認錯人了，我不是莫甘娜。請把我的出牌和投票再對一次。',
-            isClaim: false, replyTo: indexOf(c));
+        return say(
+            _pick([
+              '${_n(c.speaker)}，你認錯人了，我不是莫甘娜。請把我的出牌和投票再對一次。',
+              '${_n(c.speaker)}，我不是莫甘娜，你應該是看錯了。我的紀錄大家都看得到。',
+              '不是我。${_n(c.speaker)}，莫甘娜另有其人，你再對一下我的出牌和投票。',
+              '${_n(c.speaker)}，這次你點錯了，我不是莫甘娜。請拿紀錄重新比一次。',
+            ]),
+            isClaim: false,
+            replyTo: indexOf(c));
       }
       // "Percival does not see me" is true of anyone but Merlin and
       // Morgana; Merlin saying it would be a slip anyone could catch
       return say(
           _pick([
-            if (o.role != Role.merlin)
-              '${_n(c.speaker)}說我是莫甘娜？我不是。派西維爾看到的兩個人裡不會有我，所以說謊的是他。',
+            if (o.role != Role.merlin) ...[
+              '${_n(c.speaker)}說我是莫甘娜？我不是莫甘娜。派西維爾看到的兩個人裡不會有我，所以說謊的是他。',
+              '我不是莫甘娜。真的派西維爾根本看不到我，${_n(c.speaker)}卻說看到我，他一定是假的。',
+            ],
             '我不是莫甘娜。${_n(c.speaker)}這樣指我，只代表他不是真的派西維爾。',
+            '${_n(c.speaker)}，我不是莫甘娜。你指錯人，那你這個派西維爾就有問題。',
+            '我不是莫甘娜，${_n(c.speaker)}跳的身分我不信。',
           ]),
           isClaim: false,
           replyTo: indexOf(c));
