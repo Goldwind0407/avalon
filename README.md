@@ -141,6 +141,7 @@ Firebase 專案：`avalon-shadow-council`（地區 `asia-east1`）。
   - 目前的聲音是用 Gemini 語音設計做的（台灣口音，9 位各一個 AI 聲音，App 內有註明）。做法見 [tool/voice/README.md](tool/voice/README.md)。
   - 錄音清單：`VOICE_SCRIPT_OUT=tool/voice/script.csv VOICE_SCRIPT_GAMES=3000 flutter test test/voice_script_test.dart`（跑模擬局並展開台詞庫；修改台詞後要重跑，字沒變的片段不必重錄）。
   - 剪靜音：語音引擎在每段頭尾留約 1.4 秒空白，`python tool/voice/trim_voices.py <資料夾>` 會剪掉並壓縮（需要 ffmpeg：`winget install Gyan.FFmpeg`），放進 `assets/voice/<人物>/<編號>.mp3`。
+  - 已錄清單：錄好、重錄或刪掉片段後執行 `python tool/voice/index_voices.py`，更新 `assets/voice/recorded.txt`。App 只看這份小清單判斷哪些片段有錄音，不讀 Flutter 列出全部素材的清單（兩萬多個語音檔，讀一次會讓手機瀏覽器停住半秒）。`test/bot_voices_test.dart` 會檢查清單和實際檔案一致。
   - `python tool/voice/make_voices.py --missing` 列出每位電腦還缺幾段。`make_voices.py` 也能直接用 edge-tts 錄，但微軟會限速、會擋，不適合錄全部。
   - 錄好的 mp3 不放進 git（太大），要在建置 App 的電腦上產生。9 位全部錄完約 130 MB。
 - 語音連線：同一對玩家連上之後，重連次數重新計算（連續失敗 4 次才放棄）；報到漏掉一兩次不算斷線，連續三次失敗才結束語音。
@@ -199,6 +200,7 @@ flutter run
 - 每人都要加入語音。畫面顯示實際連線數／其他已加入人數，例如 `語音 3/4 人`，以及說話提示；顯示加入成功不代表所有其他手機均已連上。
 - 所有對手共用一份本機麥克風收音；關閉麥克風會停止收音軌，重新開啟時替換音軌，不必重建整個語音房。
 - 大廳與對局共用通話，看秘密身分與動畫時仍能靜音。離開語音／整個房間會停止麥克風並關閉連線。
+- 麥克風權限被擋下時，會顯示依平台（iPhone Safari、Android、App）重新開啟權限的步驟；加入語音失敗時，提示後方附上錯誤代碼，回報問題時請一併提供。
 - 連線失敗會限次退避重試；持續部分無聲時，可離開語音再加入或切換網路。本輪先確認直連成功的網路組合，再決定是否需要中繼。
 
 ### 自架 coturn（跨網路時建議配置）
@@ -322,6 +324,8 @@ $pwaPath = python tool/prepare_pwa.py
 - **WebAssembly 與效果**：`--wasm` 會同時產生 WebAssembly 版和 JavaScript 版，瀏覽器自動選擇。WebAssembly 版畫完整的動畫與特效；不支援的瀏覽器（例如 iOS 18.2 以前的 Safari）會拿到 JavaScript 版，改畫精簡效果（`lib/core/effects.dart`）。量測結果：在模擬手機速度（CPU 降速 4 倍、3 倍解析度）下，JavaScript 版效果全開約 41 fps、精簡效果約 53 fps，WebAssembly 版效果全開約 60 fps。
 - **`_headers`**：打包腳本會在發布目錄產生 Cloudflare Pages 的 `_headers`，讓遊戲頁啟用跨來源隔離（COOP／COEP），WebAssembly 渲染器才能用多執行緒；少了它，WebAssembly 版效果全開只有約 44 fps。GitHub Pages 不能設定這種標頭。
 - **登入頁**：隔離後 Google 的彈出式登入無法回報結果，所以網頁版的多機登入改走 `login/`（`web/login/index.html`，不隔離，與遊戲同網域共用登入狀態），登入後回到多機遊玩。新的網域要先加入 Firebase 主控台的 **Authentication → 設定 → 已授權網域**。
+- **牌桌圖片**：單機牌桌（`web/table/`）使用 `assets/images/table/` 裡縮小過的卡牌、角色牌與籌碼，比原圖少用約一半記憶體。修改 `assets/images/cards|roles|tokens` 的圖片後執行 `python tool/make_table_images.py`（需要 Pillow）；`test/table_images_test.dart` 會在缺少縮圖時失敗。
+- **避免讀取全部素材清單**：`Image.asset` 一律加上 `scale:`、改用 `ExactAssetImage` 而不是 `AssetImage`，程式也不直接讀 `AssetManifest`；`test/asset_lookup_test.dart` 會擋下違反的寫法。
 - **量測**：網址加 `?perf` 會在左上角顯示每秒幀數、延遲幀數，以及目前是 Wasm／JS、多執行緒與否；加 `?demo&perf` 會自動對戰（7 位電腦、湖中女神），方便長時間觀察。
 
 本機預覽（不含 `_headers`，所以是單執行緒）：

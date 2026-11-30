@@ -1647,14 +1647,28 @@ class BotBrain {
     }
     // Alone with Excalibur among good players: play Success and turn one
     // of their cards over instead. The quest fails all the same, and the
-    // Fail on the table is not his.
+    // Fail on the table is not his. He lies low as often as one without
+    // the sword would: then he turns nothing over (see [swordTarget]).
     if (o.expansions.excalibur &&
         o.excaliburHolder == o.seat &&
         allies.length == 1 &&
         o.team.length > 1) {
+      final decisive = o.failures == 2 || o.successes == 2;
+      _quietSword = !decisive && random.nextDouble() < _conceal(o, p)
+          ? (o.generation, o.quest)
+          : null;
       return true;
     }
     if (o.failures == 2 || o.successes == 2) return false;
+    return random.nextDouble() < _conceal(o, p);
+  }
+
+  /// The quest (generation, number) on which this seat, holding the sword
+  /// alone among good players, lies low and turns nothing over.
+  (int, int)? _quietSword;
+
+  /// How likely a lone saboteur is to play Success on this quest.
+  double _conceal(BotObservation o, List<double> p) {
     // On the first quest a lone saboteur usually lies low at small tables:
     // a clean first quest buys trust for the rest of the game, and a Fail
     // on a team of two or three points straight at him. At large tables
@@ -1687,7 +1701,7 @@ class BotBrain {
     }
     final holder = o.excaliburHolder;
     if (holder != null && holder != o.seat && p[holder] <= .15) conceal += .2;
-    return random.nextDouble() < conceal;
+    return conceal;
   }
 
   int swordHolder(BotObservation o, List<int> team) {
@@ -1699,6 +1713,7 @@ class BotBrain {
 
   int? swordTarget(BotObservation o) {
     if (!o.evil) return _goodSwordTarget(o);
+    if (_quietSword == (o.generation, o.quest)) return null;
     final p = suspicion(o);
     final baseline = _risk(o, p, o.team);
     // Among cards equally worth turning over, the one whose owner the

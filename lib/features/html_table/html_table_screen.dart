@@ -160,6 +160,12 @@ class _HtmlTableScreenState extends State<HtmlTableScreen>
   String _player(int i) => playerLabel(i, game.players[i]);
   static String _url(String asset) => 'assets/$asset';
 
+  /// A card or token as the table shows it: the copy made at the table's
+  /// size (tool/make_table_images.py), not the full picture.
+  static String _art(String asset) => _url(asset.replaceFirstMapped(
+      RegExp(r'^assets/images/(cards|roles|tokens)/'),
+      (m) => 'assets/images/table/${m[1]}/'));
+
   /// A computer's line, said aloud once when it appears; a new turn cuts
   /// off the last one. A line said outside a speaking turn (what the Lady
   /// showed, the Assassin's choice) is also shown for a moment.
@@ -185,7 +191,7 @@ class _HtmlTableScreenState extends State<HtmlTableScreen>
           'title': _player(aside.speaker),
           'text': aside.text,
           'image': aside.intent == 'interpretLady'
-              ? _url(Assets.ladyOfTheLake)
+              ? _art(Assets.ladyOfTheLake)
               : null,
         });
         return;
@@ -262,7 +268,7 @@ class _HtmlTableScreenState extends State<HtmlTableScreen>
         'evil': role.isEvil,
         'lancelot': role.isLancelot,
         'assassin': role == Role.assassin,
-        'art': _url(game.roleArt(me)!),
+        'art': _art(game.roleArt(me)!),
         'heading': info.heading,
         'lists': info.listsPlayers,
         'seen': [
@@ -277,6 +283,9 @@ class _HtmlTableScreenState extends State<HtmlTableScreen>
     }
     return {
       'gen': game.generation,
+      // every card picture this deal uses, in no order (who holds which is
+      // not in it): the table decodes them early, not at the final reveal
+      'arts': game.artInPlay.map(_art).toList()..sort(),
       'turn': '${game.generation}|${phase.name}|${game.history.length}|'
           '${game.rejections}|${game.speechVersion}',
       'phase': phase.name,
@@ -351,7 +360,7 @@ class _HtmlTableScreenState extends State<HtmlTableScreen>
           ? [
               for (var i = 0; i < game.players.length; i++)
                 {
-                  'art': _url(game.roleArt(i) ?? Assets.cardBackRole),
+                  'art': _art(game.roleArt(i) ?? Assets.cardBackRole),
                   'label': game.roleOf(i)?.label,
                   'merlin': game.roleOf(i) == Role.merlin,
                   'moved': (game.roleOf(i)?.isLancelot ?? false) &&

@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../core/web_page.dart';
@@ -52,6 +54,65 @@ class _LocalPlayScreenState extends State<LocalPlayScreen> {
       names.setAll(0, ['你', for (final p in cast) p.name]);
       discussion = DiscussionSettings.recommended;
     }
+    _restore();
+  }
+
+  /// The setup last started, kept per mode so a returning player does not
+  /// pick the count, roles, expansions and difficulty again every time.
+  String get _savedKey => widget.solo ? 'setup.solo.v1' : 'setup.local.v1';
+
+  Future<void> _restore() async {
+    try {
+      final saved =
+          (await SharedPreferences.getInstance()).getString(_savedKey);
+      if (saved == null || !mounted) return;
+      final m = jsonDecode(saved) as Map<String, dynamic>;
+      final count = (m['players'] as num?)?.toInt() ?? playerCount;
+      if (count < 5 || count > 10) return;
+      final known = {for (final r in roleOptions) r.$1};
+      final kept = [
+        for (final r in (m['roles'] as List? ?? const []))
+          if (known.contains(r)) r as String
+      ];
+      setState(() {
+        playerCount = count;
+        expansions = ExpansionSettings.fromMap(
+            (m['expansions'] as Map?)?.cast<String, dynamic>());
+        if (count < lancelotMinPlayers) {
+          expansions = expansions.copyWith(lancelot: 0);
+        }
+        discussion = DiscussionSettings.fromMap(
+            (m['discussion'] as Map?)?.cast<String, dynamic>());
+        difficulty = BotDifficulty.values.firstWhere(
+            (d) => d.name == m['difficulty'],
+            orElse: () => difficulty);
+        roles
+          ..clear()
+          ..addAll({'梅林', '刺客', ...kept});
+        final saved = (m['names'] as List?)?.cast<String>() ?? const [];
+        // solo: only the player's own name; the computers are this evening's
+        for (var i = 0; i < saved.length && i < (widget.solo ? 1 : 10); i++) {
+          names[i] = saved[i];
+        }
+      });
+    } catch (_) {
+      // no storage, or something unreadable: the defaults stay
+    }
+  }
+
+  Future<void> _remember() async {
+    try {
+      await (await SharedPreferences.getInstance()).setString(
+          _savedKey,
+          jsonEncode({
+            'players': playerCount,
+            'roles': [...roles],
+            'expansions': expansions.toMap(),
+            'discussion': discussion.toMap(),
+            'difficulty': difficulty.name,
+            'names': widget.solo ? [names[0]] : names,
+          }));
+    } catch (_) {}
   }
 
   static const roleOptions = [
@@ -276,9 +337,9 @@ class _LocalPlayScreenState extends State<LocalPlayScreen> {
                           tooltip: discussion.enabled ? '依序發言' : '自由討論',
                           highlight: discussion.enabled,
                           onTap: () async {
-                            final value =
-                                await editDiscussion(context, discussion,
-                                    freeTalk: !widget.solo);
+                            final value = await editDiscussion(
+                                context, discussion,
+                                freeTalk: !widget.solo);
                             if (mounted && value != null) {
                               setState(() => discussion = value);
                             }
@@ -391,31 +452,34 @@ class _LocalPlayScreenState extends State<LocalPlayScreen> {
               child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(minimumSize: Size.zero),
                   onPressed: configuration.canStart
-                      ? () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => !widget.solo
-                                  ? GameScreen(room: configuration)
-                                  // in a browser, the page draws the table
-                                  // itself (the app's drawing stalls on an
-                                  // iPhone); avalon.flutterTable keeps the
-                                  // app's own
-                                  : HtmlTableScreen.available &&
-                                          !readFlag('avalon.flutterTable')
-                                      ? HtmlTableScreen(
-                                          room: configuration,
-                                          difficulty: difficulty,
-                                          cast: cast
-                                              .take(playerCount - 1)
-                                              .toList(),
-                                          archive: _archive)
-                                      : GameScreen.solo(
-                                          room: configuration,
-                                          difficulty: difficulty,
-                                          cast: cast
-                                              .take(playerCount - 1)
-                                              .toList(),
-                                          archive: _archive)))
+                      ? () {
+                          _remember();
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => !widget.solo
+                                      ? GameScreen(room: configuration)
+                                      // in a browser, the page draws the table
+                                      // itself (the app's drawing stalls on an
+                                      // iPhone); avalon.flutterTable keeps the
+                                      // app's own
+                                      : HtmlTableScreen.available &&
+                                              !readFlag('avalon.flutterTable')
+                                          ? HtmlTableScreen(
+                                              room: configuration,
+                                              difficulty: difficulty,
+                                              cast: cast
+                                                  .take(playerCount - 1)
+                                                  .toList(),
+                                              archive: _archive)
+                                          : GameScreen.solo(
+                                              room: configuration,
+                                              difficulty: difficulty,
+                                              cast: cast
+                                                  .take(playerCount - 1)
+                                                  .toList(),
+                                              archive: _archive)));
+                        }
                       : null,
                   icon: const Icon(Icons.play_arrow),
                   label: const Text('開始遊戲'))),

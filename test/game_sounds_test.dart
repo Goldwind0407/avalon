@@ -143,12 +143,12 @@ void main() {
     expect(GameSounds.instance.enabled, isFalse);
     expect(events.any((e) => e.method == 'stop'), isTrue);
     final played = events.where((e) => e.method == 'play').length;
-    await tester.tap(find.text('試聽'));
+    await tester.tap(find.byTooltip('試聽音效'));
     await tester.pump();
     expect(events.where((e) => e.method == 'play').length, played);
     await tester.tap(find.byType(SwitchListTile).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('試聽'));
+    await tester.tap(find.byTooltip('試聽音效'));
     await tester.pump();
     expect(events.last.method, 'play');
     await tester.pumpWidget(const SizedBox());

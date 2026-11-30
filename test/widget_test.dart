@@ -54,11 +54,13 @@ void main() {
       expect(find.byType(TextField), findsNothing);
       expect(tester.takeException(), isNull);
     }
-    // online play opens its own page, which asks for a Google account
-    // before any room (here no account can be found)
+    // online play opens its own page, which needs a Google account before
+    // any room; here the server cannot be reached, so it does not ask the
+    // player to sign in (who may well be signed in already) but to retry
     await tester.tap(find.text('多機遊玩'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('googleSignIn')), findsOneWidget);
+    expect(find.byKey(const ValueKey('onlineRetry')), findsOneWidget);
+    expect(find.byKey(const ValueKey('googleSignIn')), findsNothing);
     expect(find.text('建立房間'), findsNothing);
     await tester.tap(find.byTooltip('返回首頁'));
     await tester.pumpAndSettle();

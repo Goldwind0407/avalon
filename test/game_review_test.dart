@@ -16,7 +16,8 @@ import 'package:avalon_shadow_council/features/solo/solo_session.dart';
 import 'solo_session_test.dart' show soloRoom;
 
 /// Plays one solo game to the end as a simple human, saying a few things.
-GameReview played(int seed, {int count = 7, ExpansionSettings? e}) {
+GameReview played(int seed,
+    {int count = 7, ExpansionSettings? e, bool flip = false}) {
   late GameReview review;
   fakeAsync((time) {
     final s = SoloGameSession(soloRoom(count, e ?? const ExpansionSettings()),
@@ -52,7 +53,8 @@ GameReview played(int seed, {int count = 7, ExpansionSettings? e}) {
           case GamePhase.ladyResult:
             s.continueLady();
           case GamePhase.excalibur:
-            s.useExcalibur(null);
+            s.useExcalibur(
+                flip ? s.team.firstWhere((m) => m != s.excaliburHolder) : null);
           case GamePhase.excaliburResult:
             s.continueExcalibur();
           case GamePhase.assassination:
@@ -115,6 +117,36 @@ void main() {
       expect(r.scores.map((s) => s.title), containsAll(['投票', '當隊長', '點名']));
       expect(r.roles.length, r.players.length);
     }
+  });
+
+  test('the review scores the sword turns the player made', () {
+    var scored = 0;
+    for (var seed = 0; seed < 12; seed++) {
+      final r =
+          played(seed, e: const ExpansionSettings(excalibur: true), flip: true);
+      final mine = [
+        for (final q in r.quests)
+          if (q.result?.excaliburHolder == r.mySeat) q
+      ];
+      final score = r.scores.where((s) => s.title == '王者之劍');
+      if (mine.isEmpty) {
+        expect(score, isEmpty);
+        continue;
+      }
+      scored++;
+      var right = 0;
+      for (final q in mine) {
+        final was = q.cards[q.result!.excaliburTarget!]!;
+        if (was == r.evilIn(r.mySeat, q.number)) right++;
+      }
+      expect(score.single.value, '$right／${mine.length}', reason: 'seed $seed');
+    }
+    expect(scored, greaterThan(0));
+  });
+
+  test('the outcome line names the winner once', () {
+    final r = played(2);
+    expect(RegExp('陣營獲勝').allMatches(reviewOutcomeLine(r)).length, 1);
   });
 
   testWidgets('every review page fits a small landscape phone', (tester) async {
@@ -199,13 +231,17 @@ void main() {
 }
 
 void canFailTests() {
-  test('a team with one evil member cannot sink the two-Fail fourth quest',
-      () {
+  test('a team with one evil member cannot sink the two-Fail fourth quest', () {
     for (final (count, sword) in [(7, false), (7, true), (5, false)]) {
-      final r = played(3,
-          count: count, e: ExpansionSettings(excalibur: sword));
-      final evil = [for (var s = 0; s < count; s++) if (r.evilIn(s, 4)) s];
-      final good = [for (var s = 0; s < count; s++) if (!r.evilIn(s, 4)) s];
+      final r = played(3, count: count, e: ExpansionSettings(excalibur: sword));
+      final evil = [
+        for (var s = 0; s < count; s++)
+          if (r.evilIn(s, 4)) s
+      ];
+      final good = [
+        for (var s = 0; s < count; s++)
+          if (!r.evilIn(s, 4)) s
+      ];
       final one = [evil.first, good[0], good[1]];
       final two = [evil[0], evil[1], good[0]];
       // two Fails needed at seven: one evil member is not enough, unless

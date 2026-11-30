@@ -2093,6 +2093,18 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   onPressed: () => Navigator.pop(context, i),
                   child: Text(player(i)),
                 ),
+            // the leader may still change the team
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  key: const ValueKey('excaliburBack'),
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('返回改隊伍'),
+                ),
+              ),
+            ),
           ],
         ),
       );

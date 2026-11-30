@@ -37,6 +37,9 @@ Future<void> main() async {
   await GameSounds.instance.initialize();
   await BotVoices.instance.initialize();
   runApp(AvalonApp(intro: !hasOfflineControls));
+  // which lines have a voice, read while the home screen sits idle rather
+  // than when the first computer speaks
+  Timer(const Duration(seconds: 2), () => unawaited(BotVoices.instance.recorded));
   // web: the frame-rate watcher (reports to perfReport, lightens the table
   // when too slow, offers a reload when the screen stops) is off since the
   // stalls were found (sounds through audio elements); turned on for one
@@ -71,6 +74,7 @@ class AvalonApp extends StatelessWidget {
                     .apply(fontFamilyFallback: const ['Noto Sans TC']))
             : AvalonTheme.dark,
         // the sign-in page (web/login/) comes back to `#/online`
+        navigatorObservers: [_HomeWatch()],
         routes: {'/online': (_) => const OnlinePlayScreen()},
         home: perfDemoRequested
             ? const PerfDemo()
@@ -78,4 +82,26 @@ class AvalonApp extends StatelessWidget {
                 ? IntroScreen(next: (_) => const HomeScreen())
                 : const HomeScreen(),
       );
+}
+
+/// Tells the web page whether the first screen (home) is on top, so the
+/// version is shown there and not over the other pages.
+class _HomeWatch extends NavigatorObserver {
+  void _top(Route<dynamic>? route) {
+    if (route is PageRoute) showHome(route.isFirst);
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _top(route);
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _top(previousRoute);
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _top(previousRoute);
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (newRoute?.isCurrent ?? false) _top(newRoute);
+  }
 }

@@ -156,6 +156,8 @@ class BotVoice {
         '${_quests(failed)}我和$who同隊就出了失敗牌，我出的是成功',
         '${_quests(failed)}出失敗牌時隊上有我也有$who，我知道自己那張是成功',
         '$who跟我一起出的${_quests(failed)}遠征有失敗牌，那張不是我的',
+        '${_quests(failed)}我跟$who在同一隊，結果有失敗牌，我自己出的是成功',
+        '我很清楚${_quests(failed)}我出的是成功，可是同隊的$who那次就有失敗牌',
       ]));
     } else if (failed.isNotEmpty) {
       parts.add(_pick([
@@ -184,10 +186,17 @@ class BotVoice {
       final subject = parts.isEmpty ? who : '他';
       final last = lone.last;
       parts.add(lone.length > 1
-          ? '被否決的提案裡，$subject有${lone.length}次不在隊上卻投贊成'
+          ? _pick([
+              '被否決的提案裡，$subject有${lone.length}次不在隊上卻投贊成',
+              '$subject已經${lone.length}次在隊外贊成後來被否決的隊',
+              '大家擋下來的提案，$subject人不在隊上卻贊成了${lone.length}次',
+              '算一下，$subject有${lone.length}次替自己不在的隊投贊成，那些隊都被否決了',
+            ])
           : _pick([
               '第${last.quest}次遠征第${last.attempt}次提案被否決時，$subject不在隊上卻投了贊成',
               '$subject對第${last.quest}次遠征那支被否決的隊伍投了贊成，自己又不在隊上',
+              '第${last.quest}次遠征第${last.attempt}次提案大家都擋了，$subject人在隊外卻贊成',
+              '$subject不在第${last.quest}次遠征第${last.attempt}次提案的隊上，那隊被否決，他卻投了贊成',
             ]));
     }
     return parts.isEmpty ? null : parts.take(2).join('，而且');
@@ -209,6 +218,8 @@ class BotVoice {
         return _pick([
           '第$q次就我和${named.first}兩個人，我出的是成功，所以問題在他，不在我。',
           '那次只有兩個人，我知道自己出的是成功。該解釋的是${named.first}。',
+          '第$q次只有我跟${named.first}，我那張是成功，剩下那張是誰的不用我說。',
+          '兩個人的隊出了失敗牌，我出的是成功，請${named.first}自己說明第$q次。',
         ]);
       }
       return _pick([
@@ -232,7 +243,12 @@ class BotVoice {
               s
       ];
       return also.isEmpty
-          ? '第$q次我是投了贊成，那時候沒有人知道會出失敗牌。一張票不能說明我是誰。'
+          ? _pick([
+              '第$q次我是投了贊成，那時候沒有人知道會出失敗牌。一張票不能說明我是誰。',
+              '第$q次那票我認，投的時候誰也不知道會有失敗牌，光這一票定不了我。',
+              '我第$q次贊成是事實，但那是出任務之前的判斷，不代表我知道什麼。',
+              '第$q次我讓那隊過了，事後看是錯的，可是看錯一票不等於我是壞人。',
+            ])
           : _pick([
               '第$q次投贊成的不只我，${also.take(3).map((s) => _who(o, s)).join('、')}也贊成了，那時候沒有人知道會出失敗牌。',
               '那一票我認，但${also.take(3).map((s) => _who(o, s)).join('、')}當時也在隊外投了贊成，要算就一起算。',
@@ -244,6 +260,8 @@ class BotVoice {
         '第${p.quest}次遠征那支被否決的隊我是投了贊成，我只是覺得可以試。一張票不能說明我是誰。',
         '我贊成過被否決的那隊沒錯，那是我當時的判斷，不代表我認識隊上的誰。',
         '那隊我投贊成，是覺得名單還可以，不是因為我知道什麼。',
+        '第${p.quest}次那隊被否決了，我那時候覺得能走才贊成，光這樣看不出我是誰。',
+        '我贊成一支沒過的隊，只是當時看法不同，跟隊上的人沒有關係。',
       ]);
     }
     return null;
