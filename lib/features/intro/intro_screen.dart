@@ -53,8 +53,9 @@ class _IntroScreenState extends State<IntroScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     // decode the artwork before it is needed
-    precacheImage(const AssetImage(Assets.signature), context);
-    precacheImage(const AssetImage(Assets.signatureStar), context);
+    // exact images: no look through the list of every asset for variants
+    precacheImage(const ExactAssetImage(Assets.signature), context);
+    precacheImage(const ExactAssetImage(Assets.signatureStar), context);
   }
 
   @override
@@ -122,7 +123,10 @@ class _IntroScreenState extends State<IntroScreen>
     final settle = Curves.easeOutCubic.transform(_seg(0, 900));
     const edge = .08; // softness of the pen edge
     final image = Image.asset(Assets.signature,
-        width: width, fit: BoxFit.contain, filterQuality: FilterQuality.medium);
+        scale: 1,
+        width: width,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium);
     return Transform.scale(
       scale: 1.04 - .04 * settle,
       child: Stack(clipBehavior: Clip.none, children: [
@@ -191,6 +195,7 @@ class _IntroScreenState extends State<IntroScreen>
                     child: Transform.scale(
                       scale: Curves.elasticOut.transform(starT),
                       child: Image.asset(Assets.signatureStar,
+                          scale: 1,
                           fit: BoxFit.contain,
                           filterQuality: FilterQuality.medium),
                     ),

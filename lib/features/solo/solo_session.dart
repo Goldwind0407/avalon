@@ -872,6 +872,13 @@ class SoloGameSession extends GameSession {
   @override
   String? roleArt(int seat) =>
       roleOf(seat) == null ? null : _local.roleArt(seat);
+
+  /// Every role card picture dealt this game, as a set: which seat holds
+  /// which is not in it.
+  Set<String> get artInPlay => {
+        for (var i = 0; i < players.length; i++)
+          if (_local.roleArt(i) case final art?) art
+      };
   @override
   String knowledge(int seat) => seat == mySeat ? _local.knowledge(seat) : '';
   @override

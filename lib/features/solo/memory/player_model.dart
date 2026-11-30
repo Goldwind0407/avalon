@@ -153,6 +153,9 @@ class PlayerModel {
   /// Games of record at which a rate is half the player's, half the prior.
   static const trustAfterGames = 5.0;
 
+  /// Games of record before a rate is shown as a number.
+  static const numberAfterGames = 3.0;
+
   /// The computer players' own rates over 3000 simulated games.
   static const priors = <String, double>{
     Trait.goodCallsRight: .72,
@@ -223,12 +226,23 @@ class PlayerModel {
 List<String> playerModelLines(PlayerModel? model) {
   if (model == null) return const [];
   String pct(double v) => '${(100 * v).round()}%';
-  String n(LearnedRate r) =>
-      '約 ${r.games.toStringAsFixed(r.games < 10 ? 1 : 0)} 局';
+  // older games count for less, so the weight is fractional; a player
+  // reads whole games
+  String n(LearnedRate r) => '約 ${max(1, r.games.round())} 局';
+  // after a game or two the number is mostly the typical player's (the
+  // prior); it reads as a measurement, so only the leaning is told then
+  String lean(LearnedRate r) => r.value > r.prior + .03
+      ? '比一般人多'
+      : r.value < r.prior - .03
+          ? '比一般人少'
+          : '跟一般人差不多';
   final lines = <String>[];
   void line(String hits, String text) {
     final r = model.rate(hits);
-    if (r.known) lines.add('$text ${pct(r.value)}（${n(r)}）');
+    if (!r.known) return;
+    lines.add(r.games < PlayerModel.numberAfterGames
+        ? '$text：${lean(r)}（才看過${n(r).substring(1)}，還在觀察）'
+        : '$text ${pct(r.value)}（${n(r)}）');
   }
 
   line(Trait.goodCallsRight, '你當好人時，點名說中');

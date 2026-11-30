@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'bot_voices.dart';
+import 'theme.dart';
 import 'game_sounds.dart';
 import 'toast.dart';
 
@@ -30,68 +31,88 @@ Future<void> showSoundSettings(BuildContext context) => showDialog<void>(
         builder: (context, _) {
           final sound = GameSounds.instance;
           final voices = BotVoices.instance;
+          final effects = Column(mainAxisSize: MainAxisSize.min, children: [
+            SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('開啟音效'),
+                subtitle: const Text('只影響遊戲音效，不會關閉多人語音。',
+                    style: TextStyle(fontSize: 12)),
+                value: sound.enabled,
+                onChanged: sound.setEnabled),
+            Row(children: [
+              const Icon(Icons.volume_down_outlined),
+              Expanded(
+                  child: Slider(
+                      value: sound.volume,
+                      onChanged: sound.enabled ? sound.setVolume : null,
+                      onChangeEnd: (_) => sound.play(GameSound.turn))),
+              Text('${(sound.volume * 100).round()}%'),
+              IconButton(
+                  tooltip: '試聽音效',
+                  icon: const Icon(Icons.play_circle_outline),
+                  color: AvalonTheme.gold,
+                  onPressed:
+                      sound.enabled ? () => sound.play(GameSound.turn) : null),
+            ]),
+          ]);
+          final speech = Column(mainAxisSize: MainAxisSize.min, children: [
+            SwitchListTile(
+                key: const ValueKey('botVoices'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('電腦玩家語音'),
+                subtitle: const Text('電腦的台詞會念出來。聲音由 AI 生成，不是真人錄音',
+                    style: TextStyle(fontSize: 12)),
+                value: voices.enabled,
+                onChanged: voices.setEnabled),
+            Row(children: [
+              const Icon(Icons.record_voice_over_outlined),
+              Expanded(
+                  child: Slider(
+                      value: voices.volume,
+                      onChanged: voices.enabled ? voices.setVolume : null)),
+              Text('${(voices.volume * 100).round()}%'),
+              IconButton(
+                  key: const ValueKey('tryBotVoice'),
+                  tooltip: '試聽電腦語音',
+                  icon: const Icon(Icons.play_circle_outline),
+                  color: AvalonTheme.gold,
+                  onPressed: voices.enabled
+                      ? () async {
+                          final who =
+                              await voices.trySample(after: _lastSample);
+                          _lastSample = who ?? _lastSample;
+                          if (who == null && context.mounted) {
+                            showToast(context, '還沒有錄好的電腦語音');
+                          }
+                        }
+                      : null),
+            ]),
+          ]);
+          // phones are held sideways: the two parts sit side by side so
+          // the voice settings are not hidden below the fold
+          final wide = MediaQuery.sizeOf(context).width >= 700;
           return AlertDialog(
               title: const Text('遊戲音效'),
-              // phones are held sideways: the settings scroll when tall
               scrollable: true,
-              content: SizedBox(
-                  width: 340,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('開啟音效'),
-                        value: sound.enabled,
-                        onChanged: sound.setEnabled),
-                    Row(children: [
-                      const Icon(Icons.volume_down_outlined),
-                      Expanded(
-                          child: Slider(
-                              value: sound.volume,
-                              onChanged: sound.enabled ? sound.setVolume : null,
-                              onChangeEnd: (_) => sound.play(GameSound.turn))),
-                      Text('${(sound.volume * 100).round()}%')
-                    ]),
-                    const Text('只影響遊戲音效，不會關閉多人語音。',
-                        style: TextStyle(fontSize: 12)),
-                    const Divider(height: 24),
-                    SwitchListTile(
-                        key: const ValueKey('botVoices'),
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('電腦玩家語音'),
-                        subtitle: const Text('電腦的台詞會念出來。聲音由 AI 生成，不是真人錄音',
-                            style: TextStyle(fontSize: 12)),
-                        value: voices.enabled,
-                        onChanged: voices.setEnabled),
-                    Row(children: [
-                      const Icon(Icons.record_voice_over_outlined),
-                      Expanded(
-                          child: Slider(
-                              value: voices.volume,
-                              onChanged:
-                                  voices.enabled ? voices.setVolume : null)),
-                      Text('${(voices.volume * 100).round()}%')
-                    ]),
-                    Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                            key: const ValueKey('tryBotVoice'),
-                            icon: const Icon(Icons.play_arrow, size: 18),
-                            label: const Text('試聽電腦語音'),
-                            onPressed: voices.enabled
-                                ? () async {
-                                    final who = await voices.trySample(
-                                        after: _lastSample);
-                                    _lastSample = who ?? _lastSample;
-                                    if (who == null && context.mounted) {
-                                      showToast(context, '還沒有錄好的電腦語音');
-                                    }
-                                  }
-                                : null)),
-                  ])),
+              clipBehavior: Clip.antiAlias,
+              content: wide
+                  ? SizedBox(
+                      width: 640,
+                      child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: effects),
+                            const SizedBox(width: 32),
+                            Expanded(child: speech),
+                          ]))
+                  : SizedBox(
+                      width: 340,
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        effects,
+                        const Divider(height: 24),
+                        speech,
+                      ])),
               actions: [
-                TextButton(
-                    onPressed: () => sound.play(GameSound.turn),
-                    child: const Text('試聽')),
                 TextButton(
                     onPressed: () => Navigator.pop(context),
                     child: const Text('完成'))

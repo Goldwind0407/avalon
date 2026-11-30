@@ -429,8 +429,10 @@ class _SideCard extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: .45)),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // scale given: the file is read as it is, without Flutter's list of
+        // every asset (twenty thousand voice clips) to look for variants
         Image.asset(good ? Assets.logoGood : Assets.logoEvil,
-            width: 40, height: 40, cacheWidth: 120),
+            width: 40, height: 40, scale: 1, cacheWidth: 120),
         const SizedBox(width: 12),
         Expanded(
           child:

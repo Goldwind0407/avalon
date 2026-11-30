@@ -287,6 +287,20 @@ class GameReview {
         }
       }
     }
+    // Excalibur: turning a Fail helps good, turning a Success helps evil
+    var held = 0, flips = 0, goodFlips = 0;
+    for (final q in quests) {
+      final r = q.result;
+      if (r == null || r.excaliburHolder != me) continue;
+      held++;
+      final target = r.excaliburTarget;
+      if (target == null) continue;
+      flips++;
+      final wasSuccess = q.cards[target];
+      if (wasSuccess != null && wasSuccess == evilIn(me, q.number)) {
+        goodFlips++;
+      }
+    }
     final lastDecisions = quests.reversed
         .expand((q) => q.proposals.reversed)
         .map((r) => r.decisions)
@@ -321,6 +335,15 @@ class GameReview {
           calls == 0
               ? '這局你沒有用「懷疑／相信」點名任何人。'
               : '你點名 $calls 次，$rightCalls 次說中（懷疑的是壞人、相信的是好人）。'),
+      if (held > 0)
+        ReviewScore(
+            '王者之劍',
+            flips == 0 ? '沒用' : '$goodFlips／$flips',
+            flips == 0
+                ? '你拿過 $held 次王者之劍，都沒有翻牌。'
+                : '你拿過 $held 次王者之劍，翻了 $flips 張牌，$goodFlips 張翻得對'
+                    '（${switchedSides ? '照當時的陣營：' : ''}好人該翻失敗牌、壞人該翻成功牌）。'
+                    '${flips > goodFlips && !mine ? '把隊友的成功牌翻成失敗，等於替壞人出了一張失敗。' : ''}'),
       if (goodViews.isNotEmpty)
         ReviewScore(
             '電腦怎麼看你',

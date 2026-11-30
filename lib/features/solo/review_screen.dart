@@ -236,7 +236,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             child: Text('${GameReview.sidesUnknown}勝負。',
                 style: const TextStyle(fontSize: 12, color: AvalonTheme.muted)),
           ),
-        Text('${r.winner}陣營獲勝・${r.result ?? ''}', style: _body),
+        Text(reviewOutcomeLine(r), style: _body),
         const SizedBox(height: 4),
         Row(children: [
           const Text('你是 ', style: _body),
@@ -447,6 +447,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 style: _body),
           ),
         const SizedBox(height: 8),
-        Text('${r.winner}陣營獲勝・${r.result ?? ''}', style: _body),
+        Text(reviewOutcomeLine(r), style: _body),
       ];
 }
+
+/// Who won and how, without saying who won twice: most results already
+/// end with "…陣營獲勝".
+String reviewOutcomeLine(GameReview r) => switch (r.result) {
+      final result? when result.contains('獲勝') => result,
+      final result? => '${r.winner}陣營獲勝・$result',
+      null => '${r.winner}陣營獲勝',
+    };

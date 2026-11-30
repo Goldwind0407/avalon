@@ -135,16 +135,27 @@ class Tally {
   double get stab => (wins['stab'] ?? 0) / max(1, games['stab'] ?? 0);
 
   /// Distance from [target]: each group's squared miss, weighed by its
-  /// share of the games; expansion kinds, each size with each kind, and
-  /// games with and without talk count half.
+  /// share of the games; expansion kinds, each size with and without
+  /// Lancelot, and games with and without talk count half.
   double get miss {
     final all = games['all'] ?? 1;
     var sum = 0.0;
-    sum += pow(firstFail - firstFailTarget, 2) + pow(stab - stabTarget, 2);
+    sum += pow(firstFail - firstFailTarget, 2);
+    // the stab at each size, against [stabTarget] or, where a blind guess
+    // already comes near it, ten points above the guess
+    for (var n = 5; n <= 10; n++) {
+      final played = games['s$n'] ?? 0;
+      if (played == 0) continue;
+      final good = n - (n <= 6 ? 2 : (n <= 9 ? 3 : 4));
+      final aim = max(stabTarget, 1 / good + .1);
+      sum += (played / max(1, games['stab'] ?? 1)) *
+          3 *
+          pow((wins['s$n'] ?? 0) / played - aim, 2);
+    }
     for (final g in games.keys) {
-      if (g == 'all' || g == 'stab') continue;
-      // n7: a size; c7Lan, c7LS, c7B: a size with a kind; the rest: kinds,
-      // talk
+      if (g == 'all' || g == 'stab' || g.startsWith('s')) continue;
+      // n7: a size; c7, c7Lan: a size without and with Lancelot; the
+      // rest: kinds, talk
       final w = (games[g]! / all) * (g.startsWith('n') ? 6 : 3);
       sum += w * pow(rate(g) - target, 2);
     }
@@ -189,14 +200,18 @@ Map<String, Object> evaluate(Map<String, double> params, int games, int seed) {
         ..add('n${setup.count}', good)
         ..add(talk ? 'talk' : 'quiet', good)
         ..add(_kind(setup.expansions), good);
-      // each size with each kind of rules (Lancelot's kinds together)
-      final e = setup.expansions;
-      tally.add(
-          'c${setup.count}${e.lancelot > 0 ? 'Lan' : e.lady || e.excalibur ? '${e.lady ? 'L' : ''}${e.excalibur ? 'S' : ''}' : 'B'}',
-          good);
+      // the sizes Lancelot may join, with him and without (finer cells
+      // hold too few games to tell anything)
+      if (setup.count >= lancelotMinPlayers) {
+        tally.add(
+            'c${setup.count}${setup.expansions.lancelot > 0 ? 'Lan' : ''}',
+            good);
+      }
       if (!session.history.first.succeeded) tally.firstFails++;
       if (session.history.where((q) => q.succeeded).length >= 3) {
-        tally.add('stab', !good);
+        tally
+          ..add('stab', !good)
+          ..add('s${setup.count}', !good);
       }
     });
   }
@@ -340,8 +355,8 @@ void main() {
         ? {for (final k in tuned.keys) k: _default(k)}
         : {
             for (final k in tuned.keys) k: _default(k),
-            ...(jsonDecode(File(base).readAsStringSync()) as Map).map(
-                (k, v) => MapEntry(k as String, (v as num).toDouble())),
+            ...(jsonDecode(File(base).readAsStringSync()) as Map)
+                .map((k, v) => MapEntry(k as String, (v as num).toDouble())),
           };
     final results =
         await _many([original, tuned], games, seed * 7919 + 13, workers);

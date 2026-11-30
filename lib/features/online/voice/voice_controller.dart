@@ -15,6 +15,38 @@ class VoiceUpdate {
   final int connections, participants;
 }
 
+/// Why the microphone did not open, told from the error the browser or
+/// the phone gave: [blocked] is a permission said no to once and kept (a
+/// browser then no longer asks, the player changes it in the settings).
+enum MicrophoneProblem { blocked, missing, busy, other }
+
+MicrophoneProblem microphoneProblem(Object error) {
+  final text = '$error';
+  bool has(List<String> names) => names.any(text.contains);
+  if (has(const ['NotAllowedError', 'PermissionDenied', 'SecurityError',
+        'Permission denied', 'permission denied'])) {
+    return MicrophoneProblem.blocked;
+  }
+  if (has(const ['NotFoundError', 'DevicesNotFound', 'Requested device not found'])) {
+    return MicrophoneProblem.missing;
+  }
+  if (has(const ['NotReadableError', 'TrackStartError', 'AbortError', 'Could not start'])) {
+    return MicrophoneProblem.busy;
+  }
+  return MicrophoneProblem.other;
+}
+
+/// The short name of what went wrong ("（permission-denied）"), shown
+/// after a failure the player cannot fix alone, so that a report of it
+/// says where it broke. Empty when the error has no name to give.
+String errorTag(Object error) {
+  final text = '$error';
+  final name = RegExp(r'\[[\w_]+/([\w-]+)\]').firstMatch(text)?.group(1) ??
+      RegExp(r'\b([A-Z]\w*Error)\b').firstMatch(text)?.group(1) ??
+      (error is TimeoutException ? 'timeout' : null);
+  return name == null ? '' : '（$name）';
+}
+
 class VoiceException implements Exception {
   const VoiceException(this.message);
   final String message;
@@ -43,6 +75,9 @@ class VoiceController extends ChangeNotifier {
   Set<String> speakers = {};
   int connections = 0, participants = 0;
   String? error;
+
+  /// Set with [error] when the microphone was refused by the settings.
+  MicrophoneProblem? microphoneTrouble;
   VoiceTransport? _transport;
   StreamSubscription<VoiceUpdate>? _subscription;
   int _generation = 0;
@@ -144,7 +179,9 @@ class VoiceController extends ChangeNotifier {
       await _detach();
       if (_disposed || generation != _generation) return;
       status = VoiceStatus.failed;
-      error = e is VoiceException ? e.message : '無法加入語音，請檢查網路後重試';
+      error = e is VoiceException
+          ? e.message
+          : '無法加入語音，請檢查網路後重試${errorTag(e)}';
       _notify();
     }
   }
@@ -157,6 +194,7 @@ class VoiceController extends ChangeNotifier {
     final enabled = !microphone;
     microphoneBusy = true;
     error = null;
+    microphoneTrouble = null;
     _notify();
     try {
       final transport = _transport!;
@@ -171,9 +209,18 @@ class VoiceController extends ChangeNotifier {
           _transport == transport) {
         microphone = enabled;
       }
-    } catch (_) {
+    } catch (e) {
       if (!_disposed && generation == _generation) {
-        error = '無法操作麥克風，請確認系統麥克風權限後再試';
+        final problem = enabled ? microphoneProblem(e) : MicrophoneProblem.other;
+        microphoneTrouble = problem;
+        error = switch (problem) {
+          MicrophoneProblem.blocked => '麥克風權限被擋下了',
+          MicrophoneProblem.missing => '找不到麥克風，請確認裝置有麥克風，或耳機已接好',
+          MicrophoneProblem.busy => '麥克風正被別的程式使用（通話、錄音），關掉後再試',
+          MicrophoneProblem.other => e is VoiceException
+              ? e.message
+              : '無法操作麥克風，請離開語音再加入一次',
+        };
       }
     } finally {
       if (!_disposed && generation == _generation) {
