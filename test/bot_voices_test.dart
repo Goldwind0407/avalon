@@ -47,6 +47,12 @@ void main() {
               f.uri.pathSegments.last.replaceAll('.mp3', '')
         }
     }..removeWhere((_, ids) => ids.isEmpty);
+    // the recordings are not in git (see .gitignore): a checkout without
+    // them (CI) has nothing to compare the list with
+    if (onDisk.isEmpty) {
+      markTestSkipped('no recordings on this machine');
+      return;
+    }
     final listed = {
       for (final line in File(BotVoices.indexAsset).readAsLinesSync())
         if (line.split(' ') case [final voice, ...final ids]) voice: ids.toSet()
