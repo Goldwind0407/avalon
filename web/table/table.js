@@ -8,31 +8,48 @@
 (() => {
   'use strict';
   const IMG = 'assets/assets/images/';
+  // cards, role cards and tokens at the size this table shows them
+  // (tool/make_table_images.py): the full pictures took a phone most of a
+  // second to decode when the table opened
+  const SMALL = IMG + 'table/';
   const ART = {
-    roleBack: IMG + 'cards/card_back_role.webp',
-    questBack: IMG + 'cards/card_back_quest.webp',
-    voteBack: IMG + 'cards/card_back_vote.webp',
-    seatBack: IMG + 'cards/card_back_vote_seat.webp',
-    seatYes: IMG + 'cards/vote_approve_seat.webp',
-    seatNo: IMG + 'cards/vote_reject_seat.webp',
-    approve: IMG + 'cards/vote_approve.webp',
-    reject: IMG + 'cards/vote_reject.webp',
-    success: IMG + 'cards/quest_success.webp',
-    fail: IMG + 'cards/quest_fail.webp',
-    loyaltyGood: IMG + 'cards/loyalty_good.webp',
-    loyaltyEvil: IMG + 'cards/loyalty_evil.webp',
-    loyaltyBack: IMG + 'cards/lancelot_switch_back.webp',
-    loyaltySwitch: IMG + 'cards/lancelot_switch.webp',
-    loyaltyStay: IMG + 'cards/lancelot_no_switch.webp',
-    lady: IMG + 'roles/lady_of_the_lake.webp',
-    sword: IMG + 'tokens/excalibur.webp',
-    crown: IMG + 'tokens/leader_token.webp',
-    shield: IMG + 'tokens/team_token.webp',
-    round: IMG + 'tokens/round_marker.webp',
-    track: IMG + 'tokens/vote_track_marker.webp',
-    scoreGood: IMG + 'tokens/score_good.webp',
-    scoreEvil: IMG + 'tokens/score_evil.webp',
+    roleBack: SMALL + 'cards/card_back_role.webp',
+    questBack: SMALL + 'cards/card_back_quest.webp',
+    voteBack: SMALL + 'cards/card_back_vote.webp',
+    seatBack: SMALL + 'cards/card_back_vote_seat.webp',
+    seatYes: SMALL + 'cards/vote_approve_seat.webp',
+    seatNo: SMALL + 'cards/vote_reject_seat.webp',
+    approve: SMALL + 'cards/vote_approve.webp',
+    reject: SMALL + 'cards/vote_reject.webp',
+    success: SMALL + 'cards/quest_success.webp',
+    fail: SMALL + 'cards/quest_fail.webp',
+    loyaltyGood: SMALL + 'cards/loyalty_good.webp',
+    loyaltyEvil: SMALL + 'cards/loyalty_evil.webp',
+    loyaltyBack: SMALL + 'cards/lancelot_switch_back.webp',
+    loyaltySwitch: SMALL + 'cards/lancelot_switch.webp',
+    loyaltyStay: SMALL + 'cards/lancelot_no_switch.webp',
+    lady: SMALL + 'roles/lady_of_the_lake.webp',
+    sword: SMALL + 'tokens/excalibur.webp',
+    crown: SMALL + 'tokens/leader_token.webp',
+    shield: SMALL + 'tokens/team_token.webp',
+    round: SMALL + 'tokens/round_marker.webp',
+    track: SMALL + 'tokens/vote_track_marker.webp',
+    scoreGood: SMALL + 'tokens/score_good.webp',
+    scoreEvil: SMALL + 'tokens/score_evil.webp',
   };
+  // A picture fetched and decoded ahead of time, off the main thread
+  // (decode()): shown for the first time, it is drawn at once instead of
+  // being decoded in the middle of an animation. The images are kept so the
+  // decoded pictures are not let go.
+  const warmed = new Map();
+  function warm(src) {
+    if (!src || warmed.has(src)) return;
+    const i = new Image();
+    i.decoding = 'async';
+    i.src = src;
+    warmed.set(src, i);
+    i.decode?.().catch(() => {});
+  }
   const boardArt = n => `${IMG}boards/board_${Math.min(10, Math.max(5, n))}p.webp`;
   const GOOD = '#6fc3ff', EVIL = '#ff6b5e', GOLD = '#e7c47b';
   const NUMERALS = ['一', '二', '三', '四', '五'];
@@ -195,20 +212,39 @@
     if (!r.width && !r.height) return null;
     return { x: r.left - t.left, y: r.top - t.top, w: r.width, h: r.height };
   }
+  // Plays a class's CSS animation again from its start. Taking the class
+  // off and on again needs the page laid out in between, which held a
+  // phone's table still for a moment; an animation still held (fill) is
+  // simply wound back to its start.
+  function replay(e, cls) {
+    if (e.classList.contains(cls)) {
+      const held = e.getAnimations().filter(a => a.animationName);
+      if (held.length) { held.forEach(a => { a.currentTime = 0; a.play(); }); return; }
+      e.classList.remove(cls);
+      void e.offsetWidth;
+    }
+    e.classList.add(cls);
+  }
+
+  // Played through the Web Animations API: restarting a CSS animation by
+  // taking its class off and on needs the page laid out right then, which
+  // on a phone held the table still for a moment every time.
   function shake(amount) {
     const e = built?.shake;
     if (!e) return;
-    e.style.setProperty('--amp', amount * s);
-    e.classList.remove('shake');
-    void e.offsetWidth;
-    e.classList.add('shake');
+    const a = amount * s, at = (x, y, offset) =>
+      ({ transform: `translate(${x * a}px, ${y * a}px)`, offset, easing: 'ease-out' });
+    e.animate([at(0, 0, 0), at(-1, .4, .15), at(.8, -.5, .35), at(-.5, .3, .55), at(.25, 0, .75), at(0, 0, 1)],
+      { duration: 420 });
   }
   function bump(i) {
     const p = built?.seats[i]?.plate;
     if (!p) return;
-    p.classList.remove('at-bump');
-    void p.offsetWidth;
-    p.classList.add('at-bump');
+    p.animate([
+      { transform: 'none', easing: 'ease-out' },
+      { transform: 'scale(1.07)', offset: .35, easing: 'ease-out' },
+      { transform: 'none' },
+    ], { duration: 320 });
   }
 
   // a piece carried across the table, in an arc
@@ -442,6 +478,10 @@
   // ───────────── reacting to the game ─────────────
   let prev = null;
   function changed(old, now) {
+    if (!old || now.gen !== old.gen) {
+      (now.arts ?? []).forEach(warm);
+      warm(boardArt(now.names.length));
+    }
     if (!old || now.gen !== old.gen || (now.phase === old.phase &&
         (now.history.length !== old.history.length || now.rejections !== old.rejections))) {
       startTable();
@@ -465,6 +505,7 @@
     if (ui?.modal) closeModal();
     invalidate();
     const keep = ui ? { scored: ui.scored } : null;
+    ui?.talkSize?.disconnect();
     ui = freshUi();
     if (keep && built && built.gen === S.gen) ui.scored = keep.scored;
     if (!built || built.gen !== S.gen || built.n !== S.names.length) {
@@ -482,9 +523,12 @@
     ui.dealing = true;
     const n = S.names.length;
     after(900, () => {
+      // every position read before any card is put on the table: reading
+      // one after another is added would lay the page out each time
       const deck = rel(built.deck);
+      const plates = built.seats.slice(0, n).map(seat => rel(seat.plate));
       for (let i = 0; i < n; i++) {
-        const plate = rel(built.seats[i].plate);
+        const plate = plates[i];
         if (!deck || !plate) continue;
         const w = deck.w * .5, h = deck.h * .5;
         flight({
@@ -527,10 +571,8 @@
     a.querySelector('span').textContent = `隊長 ${player(S.leader)}　·　派出 ${S.need} 人` +
       (S.failsNeeded === 2 ? '　·　需兩張失敗' : '') + (card === true ? '　·　陣營轉換！' : '') +
       (card === false && S.lancelot === 1 ? '　·　轉換陣營卡：不變' : '');
-    a.classList.remove('go');
-    void a.offsetWidth;
     a.style.animationDelay = delay + 'ms';
-    a.classList.add('go');
+    replay(a, 'go');
   }
   function hideAnnouncement() { built?.announce.classList.remove('go'); }
 
@@ -636,9 +678,7 @@
     const st = built.stamp;
     st.textContent = S.approved ? '通過' : '否決';
     st.style.color = S.approved ? '#ffe3a3' : EVIL;
-    st.classList.remove('in');
-    void st.offsetWidth;
-    st.classList.add('in');
+    replay(st, 'in');
     const approved = S.approved, epoch = ui.epoch;
     setTimeout(() => {
       if (!ui || epoch !== ui.epoch) return;
@@ -827,6 +867,7 @@
       built.talk.innerHTML = '';
       built.talk.append(t);
       ui.talk = t;
+      watchTalkSize(t);
       if (S.speaker === me()) sound('turn');
       ui.ticker = setInterval(tick, 1000);
       const say = t.querySelector('.say');
@@ -845,10 +886,12 @@
     t.querySelector('.team').textContent = S.team.length ? `提案隊伍：${S.team.map(player).join('、')}` : '';
     const line = t.querySelector('.line');
     if (line.dataset.text !== (S.line ?? '')) {
+      const shown = line.dataset.text != null;
       line.dataset.text = S.line ?? '';
       line.textContent = S.line ?? '';
       line.style.display = S.line ? '' : 'none';
-      line.style.animation = 'none'; void line.offsetWidth; line.style.animation = '';
+      if (shown && S.line) line.animate([{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }],
+        { duration: 400, easing: 'ease-out' });
     }
     const m = t.querySelector('.mine');
     m.textContent = mine && S.mine.length ? `你說：${S.mine.join('　')}` : '';
@@ -857,10 +900,21 @@
     t.querySelector('.note').textContent = S.speaker === S.leader ? '隊長最後總結' : '依座位順序發言，隊長最後總結';
     t.querySelector('.track').style.display = bot ? 'none' : '';
     tick(true);
-    // a long line is shrunk to fit, never cut off
-    t.style.transform = '';
-    const room = built.talk.clientHeight;
-    if (room && t.scrollHeight > room) t.style.transform = `scale(${room / t.scrollHeight})`;
+  }
+  // A long line is shrunk to fit, never cut off. The sizes are taken when
+  // the browser reports them after laying the page out (ResizeObserver):
+  // measuring right after a change made it lay the page out there and then,
+  // the most costly thing the table did while the computers talked.
+  function watchTalkSize(t) {
+    ui.talkSize?.disconnect();
+    if (typeof ResizeObserver !== 'function') return;
+    ui.talkSize = new ResizeObserver(() => {
+      if (!built || ui.talk !== t) return;
+      const room = built.talk.clientHeight, h = t.offsetHeight;
+      t.style.transform = room && h > room ? `scale(${room / h})` : '';
+    });
+    ui.talkSize.observe(t);
+    ui.talkSize.observe(built.talk);
   }
   function tick(quiet) {
     if (!ui.talk || !S || !discussing()) return;
@@ -915,8 +969,10 @@
     const wasKey = bar.dataset.key ?? '';
     bar.dataset.key = key;
     bar.innerHTML = '';
-    bar.classList.remove('rise');
-    if (rise && !wasKey.startsWith(hint)) { void bar.offsetWidth; bar.classList.add('rise'); }
+    if (rise && !wasKey.startsWith(hint)) {
+      bar.animate([{ opacity: 0, transform: `translateY(${10 * s}px)` }, { opacity: 1, transform: 'none' }],
+        { duration: 400, delay: 120, easing: 'ease-out', fill: 'backwards' });
+    }
     const h = el('div', 'hint');
     h.textContent = hint;
     bar.append(h);
@@ -1589,7 +1645,7 @@
       ui = freshUi();
       addEventListener('resize', onResize);
       // the pieces' pictures, ready before they are needed
-      for (const src of Object.values(ART)) { const i = new Image(); i.src = src; }
+      for (const src of Object.values(ART)) warm(src);
     },
     update(json) {
       let next;
@@ -1623,7 +1679,7 @@
     cover(on) { if (root) root.hidden = !!on; },
     close() {
       removeEventListener('resize', onResize);
-      if (ui) { invalidate(); stopTicker(); built?.questReveal?.stop(); }
+      if (ui) { invalidate(); stopTicker(); built?.questReveal?.stop(); ui.talkSize?.disconnect(); }
       root?.remove();
       root = built = S = prev = host = null;
     },

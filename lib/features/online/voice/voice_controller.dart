@@ -36,6 +36,17 @@ MicrophoneProblem microphoneProblem(Object error) {
   return MicrophoneProblem.other;
 }
 
+/// The short name of what went wrong ("（permission-denied）"), shown
+/// after a failure the player cannot fix alone, so that a report of it
+/// says where it broke. Empty when the error has no name to give.
+String errorTag(Object error) {
+  final text = '$error';
+  final name = RegExp(r'\[[\w_]+/([\w-]+)\]').firstMatch(text)?.group(1) ??
+      RegExp(r'\b([A-Z]\w*Error)\b').firstMatch(text)?.group(1) ??
+      (error is TimeoutException ? 'timeout' : null);
+  return name == null ? '' : '（$name）';
+}
+
 class VoiceException implements Exception {
   const VoiceException(this.message);
   final String message;
@@ -168,7 +179,9 @@ class VoiceController extends ChangeNotifier {
       await _detach();
       if (_disposed || generation != _generation) return;
       status = VoiceStatus.failed;
-      error = e is VoiceException ? e.message : '無法加入語音，請檢查網路後重試';
+      error = e is VoiceException
+          ? e.message
+          : '無法加入語音，請檢查網路後重試${errorTag(e)}';
       _notify();
     }
   }

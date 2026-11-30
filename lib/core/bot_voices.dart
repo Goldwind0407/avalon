@@ -22,19 +22,25 @@ class BotVoices extends ChangeNotifier with WidgetsBindingObserver {
   bool enabled = true;
   double volume = .9;
   bool _foreground = true, _disposed = false;
-  Future<Set<String>>? _recorded;
+  Future<Map<String, Set<String>>>? _recorded;
   AudioPlayer? _player;
   int _line = 0;
 
-  /// The pieces of each voice that have a recording.
-  Future<Set<String>> get recorded => _recorded ??= _list();
+  /// The pieces of each voice that have a recording, by voice.
+  Future<Map<String, Set<String>>> get recorded => _recorded ??= _list();
 
-  Future<Set<String>> _list() async {
+  /// Written by tool/voice/index_voices.py. Not Flutter's list of every
+  /// asset: with twenty thousand clips in it, reading that held a phone's
+  /// browser for half a second when the first line was spoken.
+  static const indexAsset = 'assets/voice/recorded.txt';
+
+  Future<Map<String, Set<String>>> _list() async {
     try {
-      final manifest = await AssetManifest.loadFromAssetBundle(_bundle);
+      final text = await _bundle.loadString(indexAsset, cache: false);
       return {
-        for (final asset in manifest.listAssets())
-          if (asset.startsWith('assets/voice/') && asset.endsWith('.mp3')) asset
+        for (final line in text.split('\n'))
+          if (line.trim().split(' ') case [final voice, ...final ids])
+            voice: ids.toSet()
       };
     } catch (_) {
       return const {};
@@ -83,11 +89,9 @@ class BotVoices extends ChangeNotifier with WidgetsBindingObserver {
       String persona, String line) async {
     final pieces = voicePieces(line);
     if (pieces.isEmpty) return null;
-    final have = await recorded;
-    final assets = [
-      for (final piece in pieces) (voiceAsset(persona, piece), piece.pause)
-    ];
-    return assets.every((a) => have.contains(a.$1)) ? assets : null;
+    final have = (await recorded)[persona];
+    if (have == null || !pieces.every((p) => have.contains(p.id))) return null;
+    return [for (final piece in pieces) (voiceAsset(persona, piece), piece.pause)];
   }
 
   /// Lines the computers often say, for trying the voices out.

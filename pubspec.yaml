@@ -36,6 +36,10 @@ flutter:
     - assets/images/logos/
     - assets/images/boards/
     - assets/images/brand/
+    # the browser-drawn table's own sizes (tool/make_table_images.py)
+    - assets/images/table/cards/
+    - assets/images/table/roles/
+    - assets/images/table/tokens/
     - assets/voice/
     - assets/voice/chen/
     - assets/voice/yu/
