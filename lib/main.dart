@@ -37,6 +37,9 @@ Future<void> main() async {
   await GameSounds.instance.initialize();
   await BotVoices.instance.initialize();
   runApp(AvalonApp(intro: !hasOfflineControls));
+  // which lines have a voice, read while the home screen sits idle rather
+  // than when the first computer speaks
+  Timer(const Duration(seconds: 2), () => unawaited(BotVoices.instance.recorded));
   // web: the frame-rate watcher (reports to perfReport, lightens the table
   // when too slow, offers a reload when the screen stops) is off since the
   // stalls were found (sounds through audio elements); turned on for one

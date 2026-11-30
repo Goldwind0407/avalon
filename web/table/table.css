@@ -33,13 +33,6 @@
     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 #at-shake { position: absolute; inset: 0; display: flex; }
-#at-shake.shake { animation: at-shake var(--shake-ms, 420ms) ease-out; }
-@keyframes at-shake {
-  15% { transform: translate(calc(var(--amp) * -1px), calc(var(--amp) * .4px)); }
-  35% { transform: translate(calc(var(--amp) * .8px), calc(var(--amp) * -.5px)); }
-  55% { transform: translate(calc(var(--amp) * -.5px), calc(var(--amp) * .3px)); }
-  75% { transform: translate(calc(var(--amp) * .25px), 0); }
-}
 
 /* seats, in two columns */
 .at-col {
@@ -90,8 +83,6 @@
 .at-badges .lady { border-radius: 2px; overflow: hidden; box-shadow: 0 1px 3px #0009; height: calc(26 * var(--u)); width: calc(17.3 * var(--u)); }
 .at-badges .lady img { object-fit: cover; }
 @keyframes at-pop { from { transform: scale(0); } to { transform: scale(1); } }
-.at-bump { animation: at-bump .32s ease-out; }
-@keyframes at-bump { 35% { transform: scale(1.07); } }
 .at-in-left { animation: at-in-left .46s cubic-bezier(.2, .8, .3, 1) backwards; }
 .at-in-right { animation: at-in-right .46s cubic-bezier(.2, .8, .3, 1) backwards; }
 @keyframes at-in-left { from { opacity: 0; transform: translateX(calc(-60 * var(--u))); } }
@@ -127,8 +118,6 @@
 #at-center { flex: 1; min-height: 0; position: relative; }
 #at-bar { flex: none; display: flex; align-items: center; gap: calc(10 * var(--u)); min-height: calc(36 * var(--u)); }
 #at-bar .hint { flex: 1; font-size: calc(12.5 * var(--u)); line-height: 1.4; color: #e8dcc0; }
-#at-bar.rise { animation: at-rise .4s ease-out backwards; animation-delay: .12s; }
-@keyframes at-rise { from { opacity: 0; transform: translateY(calc(10 * var(--u))); } }
 
 /* brass buttons */
 .at-btn {
@@ -356,7 +345,7 @@
 /* what is being said */
 #at-talk { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .at-talk { width: min(100%, calc(430 * var(--u))); display: flex; flex-direction: column; align-items: center; text-align: center;
-  gap: calc(4 * var(--u)); animation: at-swap .3s ease-out; max-height: 100%; }
+  gap: calc(4 * var(--u)); animation: at-swap .3s ease-out; flex-shrink: 0; }
 .at-talk svg { width: calc(32 * var(--u)); fill: var(--gold); }
 .at-talk .name { font-size: calc(22 * var(--u)); font-weight: 700; color: var(--gold); line-height: 1.25; }
 .at-talk .left { font-size: calc(30 * var(--u)); line-height: 1.1; }

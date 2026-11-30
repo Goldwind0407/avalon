@@ -95,6 +95,15 @@ void main() {
     expect(voice.microphoneTrouble, isNull);
   });
 
+  test('a failure names its cause for the player to report', () {
+    expect(
+        errorTag('[cloud_firestore/permission-denied] Missing or insufficient'),
+        '（permission-denied）');
+    expect(errorTag('NotAllowedError: play() failed'), '（NotAllowedError）');
+    expect(errorTag(TimeoutException('slow')), '（timeout）');
+    expect(errorTag('something'), '');
+  });
+
   test('the browser error tells why the microphone did not open', () {
     expect(microphoneProblem('NotAllowedError: Permission denied'),
         MicrophoneProblem.blocked);
